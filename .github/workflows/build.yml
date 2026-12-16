@@ -1,0 +1,44 @@
+name: Verify & Build Terminal Bible
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "chapters/**"
+      - "build/**"
+      - "verify/**"
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run empirical Linux verification
+        run: |
+          chmod +x verify/check_linux.sh
+          ./verify/check_linux.sh
+
+      - name: Install DejaVu fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-dejavu
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: pip install --quiet fpdf2 pillow
+
+      - name: Build PDFs and Gumroad covers
+        run: python build/build_pdf.py
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: terminal-bible-release
+          path: dist/
+          retention-days: 30
