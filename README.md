@@ -19,7 +19,7 @@
    - No emojis or decorative Unicode symbols (ASCII/standard punctuation only).
 
 ## Chapter Tracker
-- [ ] `chapters/00-frontmatter.md` — Title, Scope, Risk Key, How to Use This Manual
+- [x] `chapters/00-frontmatter.md` — Title, Scope, Risk Key, How to Use This Manual
 - [ ] `chapters/01-command-resolution.md` — Command Resolution & Execution
 - [ ] `chapters/02-process-forensics.md` — Process & Execution Forensics
 - [ ] `chapters/03-filesystem-permissions.md` — Filesystem, Links & Permission Traps
