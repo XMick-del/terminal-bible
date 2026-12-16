@@ -20,9 +20,9 @@
 
 ## Chapter Tracker
 - [x] `chapters/00-frontmatter.md` — Title, Scope, Risk Key, How to Use This Manual
-- [ ] `chapters/01-command-resolution.md` — Command Resolution & Execution
-- [ ] `chapters/02-process-forensics.md` — Process & Execution Forensics
-- [ ] `chapters/03-filesystem-permissions.md` — Filesystem, Links & Permission Traps
+- [x] `chapters/01-command-resolution.md` — Command Resolution & Execution
+- [x] `chapters/02-process-forensics.md` — Process & Execution Forensics
+- [x] `chapters/03-filesystem-permissions.md` — Filesystem, Links & Permission Traps
 - [ ] `chapters/04-streams-pipes-quoting.md` — Streams, Pipes & Quoting Rules
 - [ ] `chapters/05-network-port-triage.md` — Network & Port Triage
 - [ ] `chapters/06-incident-playbooks.md` — 5 Live Incident Playbooks
