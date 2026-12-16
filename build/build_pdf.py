@@ -30,11 +30,25 @@ BADGE_COLORS = {
 
 MARGIN = 18.0
 SPAN_RE = re.compile(r"(\*\*[^*\n]+?\*\*|`[^`\n]+?`|\*(?!\s)[^*\n]+?(?<!\s)\*)")
+CODE_INNER_RE = re.compile(r"(`[^`\n]+?`)")
 BADGE_RE = re.compile(r"`?\[(LOW|MODERATE|HIGH|CRITICAL)\]`?")
 
 
 def is_fence(line):
     return line.startswith(FENCE_BT) or line.startswith(FENCE_TD)
+
+
+def _split_inner_code(base_style, text):
+    out = []
+    pos = 0
+    for m in CODE_INNER_RE.finditer(text):
+        if m.start() > pos:
+            out.append((base_style, text[pos:m.start()]))
+        out.append((f"{base_style}_code", m.group(1)[1:-1]))
+        pos = m.end()
+    if pos < len(text):
+        out.append((base_style, text[pos:]))
+    return out
 
 
 def parse_inline_spans(text):
@@ -45,11 +59,11 @@ def parse_inline_spans(text):
             tokens.append(("normal", text[pos:m.start()]))
         raw = m.group(0)
         if raw.startswith("**") and raw.endswith("**"):
-            tokens.append(("bold", raw[2:-2]))
+            tokens.extend(_split_inner_code("bold", raw[2:-2]))
         elif raw.startswith("`") and raw.endswith("`"):
             tokens.append(("code", raw[1:-1]))
         elif raw.startswith("*") and raw.endswith("*"):
-            tokens.append(("italic", raw[1:-1]))
+            tokens.extend(_split_inner_code("italic", raw[1:-1]))
         pos = m.end()
     if pos < len(text):
         tokens.append(("normal", text[pos:]))
@@ -173,6 +187,7 @@ class ManualPDF(FPDF):
         self.set_xy(x, y + 0.2)
         self.cell(w, 4.0, label, align="C")
         self.set_xy(x + w + 2.0, y - 0.6)
+        self.set_fill_color(255, 255, 255)
 
     def write_rich_text(self, text, indent=MARGIN, font_size=9.5, line_h=5.2):
         m = BADGE_RE.match(text.strip())
@@ -194,9 +209,15 @@ class ManualPDF(FPDF):
                 if style == "bold":
                     self.set_font("DejaVu", "B", font_size)
                     self.set_text_color(15, 23, 42)
+                elif style == "bold_code":
+                    self.set_font("DejaVuMono", "B", font_size - 0.8)
+                    self.set_text_color(15, 82, 138)
                 elif style == "italic":
                     self.set_font("DejaVu", "I", font_size)
                     self.set_text_color(51, 65, 85)
+                elif style == "italic_code":
+                    self.set_font("DejaVuMono", "", font_size - 0.8)
+                    self.set_text_color(15, 82, 138)
                 elif style == "code":
                     self.set_font("DejaVuMono", "", font_size - 0.8)
                     self.set_text_color(15, 82, 138)
@@ -248,6 +269,7 @@ class ManualPDF(FPDF):
             first_chunk = False
             if remaining:
                 self.add_page()
+        self.set_fill_color(255, 255, 255)
 
     def render_table(self, rows):
         if len(rows) < 2:
@@ -262,27 +284,35 @@ class ManualPDF(FPDF):
         else:
             widths = tuple([100 // ncols] * ncols)
 
+        self.set_fill_color(255, 255, 255)
+        self.set_draw_color(203, 213, 225)
+        self.set_line_width(0.25)
         self.set_font("DejaVu", "", 8.2)
         self.set_text_color(30, 41, 59)
+
         headings_style = FontFace(
             emphasis="BOLD",
             color=(255, 255, 255),
             fill_color=(15, 23, 42),
         )
+        even_style = FontFace(color=(30, 41, 59), fill_color=(255, 255, 255))
+        odd_style = FontFace(color=(30, 41, 59), fill_color=(241, 245, 249))
+
         with self.table(
             col_widths=widths,
             headings_style=headings_style,
             borders_layout="HORIZONTAL_LINES",
-            cell_fill_color=(248, 250, 252),
-            cell_fill_mode="ROWS",
+            cell_fill_mode="NONE",
             line_height=4.6,
-            padding=2.0,
+            padding=2.2,
         ) as table:
-            for r in rows:
-                row = table.row()
+            for r_idx, r in enumerate(rows):
+                row_style = None if r_idx == 0 else (even_style if r_idx % 2 == 1 else odd_style)
+                row = table.row(style=row_style) if row_style else table.row()
                 for c in r[:ncols]:
-                    clean = c.replace("`", "").replace("**", "")
+                    clean = c.replace(chr(96), "").replace("**", "")
                     row.cell(clean)
+        self.set_fill_color(255, 255, 255)
         self.ln(3.5)
 
 
@@ -354,7 +384,7 @@ def render_markdown_file(pdf, md_text, is_first_content=False):
 
         if stripped.startswith("# "):
             flush_para()
-            title = stripped[2:].strip()
+            title = stripped[2:].strip().replace(chr(96), "")
             pdf.current_section = title
             if not is_first_content:
                 pdf.add_page()
@@ -372,7 +402,7 @@ def render_markdown_file(pdf, md_text, is_first_content=False):
 
         if stripped.startswith("## "):
             flush_para()
-            sub = stripped[3:].strip()
+            sub = stripped[3:].strip().replace(chr(96), "")
             if pdf.get_y() > pdf.h - 38:
                 pdf.add_page()
             pdf.ln(2)
@@ -386,7 +416,7 @@ def render_markdown_file(pdf, md_text, is_first_content=False):
 
         if stripped.startswith("### "):
             flush_para()
-            sub3 = stripped[4:].strip()
+            sub3 = stripped[4:].strip().replace(chr(96), "")
             if pdf.get_y() > pdf.h - 32:
                 pdf.add_page()
             pdf.ln(1)
